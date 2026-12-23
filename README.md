@@ -1,139 +1,166 @@
-# 🐕 Quadruped Robot — ALBERT_DOG
+<div align="center">
 
-**A four-legged robot dog with two operating modes: autonomous target-following with an ultrasonic "radar" head, and manual control over Bluetooth.**
+# 🐕 ALBERT_DOG — Quadruped Robot
 
-![ALBERT_DOG robot](assets/robot-model.jpg)
-
-Built on the **ESP32** with a **PCA9685** 16-channel PWM driver driving **9 servos** (8 leg joints + 1 neck), a **Trot Gait** locomotion algorithm, a **finite state machine (FSM)** controller, and a **dual power architecture** that keeps the logic rail stable under heavy servo loads.
+**An ESP32-based quadruped robot dog with autonomous ultrasonic target-following, Bluetooth / Wi-Fi control, and MuJoCo sim-to-real gait tuning.**
 
 ![Platform](https://img.shields.io/badge/platform-ESP32-blue)
 ![Framework](https://img.shields.io/badge/framework-Arduino%20(C%2FC%2B%2B)-teal)
-![Servos](https://img.shields.io/badge/servos-9%20(6%C3%97MG90S%20%2B%203%C3%97SG90)-orange)
-![Control](https://img.shields.io/badge/control-Bluetooth%20Classic%20SPP-lightgrey)
+![Simulation](https://img.shields.io/badge/simulation-MuJoCo-orange)
+![Servos](https://img.shields.io/badge/servos-9%20(6%C3%97MG90S%20%2B%203%C3%97SG90)-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Course project *Đồ án cơ sở 4* (Computer Engineering), Vietnam–Korea University of Information and Communication Technology (VKU), University of Danang.
-> Author: **Đào Văn Trường** · Advisor: **Dr. Vương Công Đạt**
+<img src="assets/robot-model.jpg" alt="ALBERT_DOG quadruped robot" width="720">
+
+*Course project Đồ án cơ sở 4 — Computer Engineering, Vietnam–Korea University of Information and Communication Technology (VKU), University of Danang.*
+*Author: **Đào Văn Trường** · Advisor: **Dr. Vương Công Đạt***
+
+</div>
 
 ---
 
-## ✨ Features
+## Table of Contents
 
-- **🤖 Autonomous target following** — the neck servo sweeps an HC-SR04 ultrasonic sensor from 35° to 145° like a radar. When a target is detected within 32 cm, the robot turns toward it, walks forward, holds a safe distance of 10–16 cm, and backs away if the target gets closer than 10 cm.
-- **📱 Bluetooth manual control** — connects to any Android Bluetooth Serial app as **`ALBERT_DOG`** (Bluetooth Classic SPP). Single-character commands for sit, stand, forward, backward, turn left/right, and step-amplitude tuning.
-- **🦿 Trot Gait locomotion** — diagonal leg pairs move 180° out of phase, driven by continuous trigonometric waveforms with left/right mirror compensation and differential steering.
-- **🌊 Smooth motion blending** — `walkBlend` ramps gait amplitude in/out and cubic Smoothstep interpolation moves between sit/stand postures, so the robot never jerks or browns out the supply.
-- **⚡ Non-blocking sensing** — the HC-SR04 echo pulse is measured with a hardware interrupt (`echoISR`), sampled every 60 ms with EMA noise filtering. Zero `delay()` in the sensing path keeps the 40 Hz control loop perfectly regular.
-- **🔋 Dual power architecture** — separate rails for the 8 leg servos and for logic + neck servo, with 470 µF bulk capacitors, eliminating ESP32 resets when all legs lift the body at once.
-- **🧪 MuJoCo sim-to-real tuning** — gait parameters are optimised in a MuJoCo physics simulation (walk/turn/smoothness training scripts in [`simulation/`](simulation/)) before being flashed to the real robot.
-- **🌐 Wi-Fi web controller + OLED + IMU** — the optimised firmware adds a browser-based controller, an SSD1306 status display and MPU6050 attitude sensing; a PS3 gamepad web UI is included in [`controller/`](controller/).
-- **💤 Power saving** — while scanning for a target, PWM to the 4 hip servos is cut, reducing static current draw and heat.
+- [Overview](#overview)
+- [Features](#features)
+- [Specifications](#specifications)
+- [Hardware](#hardware)
+- [Wiring](#wiring)
+- [Getting Started](#getting-started)
+- [Control](#control)
+- [How It Works](#how-it-works)
+- [MuJoCo Simulation](#mujoco-simulation)
+- [Repository Layout](#repository-layout)
+- [Results](#results)
+- [Roadmap](#roadmap)
+- [References](#references)
+- [License](#license)
 
-## 🧠 System Architecture
+## Overview
+
+ALBERT_DOG is a four-legged robot built from scratch around an **ESP32** and a **PCA9685** 16-channel PWM driver. Nine servos drive the legs (2 DOF per leg) and a radar-style neck that sweeps an **HC-SR04** ultrasonic sensor to find and follow a target autonomously. The same robot can be driven manually over **Bluetooth Classic** (`ALBERT_DOG`), through a **Wi-Fi web controller**, or with a **PS3 gamepad** web UI.
+
+Locomotion is a diagonal **Trot Gait** coordinated by a **finite state machine**, and the gait parameters are tuned in a **MuJoCo** physics simulation before being transferred to the real hardware (sim-to-real). A **dual power architecture** keeps the logic rail stable when all eight leg servos lift the body at once — the classic brown-out failure of small quadrupeds.
+
+## Features
+
+- 🤖 **Autonomous target following** — neck radar sweeps 35°–145°; the robot turns toward, approaches, holds a 10–16 cm safe distance from, or backs away from a target detected within 32 cm
+- 📱 **Bluetooth manual control** — single-character commands from any Android Bluetooth Serial app
+- 🌐 **Wi-Fi web controller** (optimised firmware) with OLED status display and MPU6050 IMU
+- 🎮 **PS3 gamepad web UI** included in [`controller/`](controller/)
+- 🦿 **Trot Gait** with diagonal pairs 180° out of phase, mirror compensation and differential steering
+- 🌊 **Smooth motion** — `walkBlend` amplitude ramping and cubic Smoothstep posture interpolation, no jerking
+- ⚡ **Non-blocking sensing** — HC-SR04 echo timed by hardware interrupt, EMA-filtered, zero `delay()` in the sensing path; the control loop stays at a regular 40 Hz
+- 🧪 **MuJoCo sim-to-real** — gait training/optimisation scripts for walk, turn and smoothness
+- 🔋 **Dual power rails** with 470 µF bulk capacitors; hip PWM is cut while scanning to save power
+
+## Specifications
+
+| | |
+|---|---|
+| **Controller** | ESP32 DevKit V1 (dual-core Xtensa LX6, 240 MHz) |
+| **Servo driver** | PCA9685, 16-channel 12-bit PWM, I2C `0x40`, 50 Hz |
+| **Actuators** | 6× MG90S metal-gear (hips + rear knees), 3× SG90 (front knees + neck) |
+| **Degrees of freedom** | 8 leg DOF (2 per leg) + 1 neck DOF |
+| **Sensor** | HC-SR04 ultrasonic on the neck axis (radar sweep 35°–145°) |
+| **IMU / display** | MPU6050 + SSD1306 OLED (optimised firmware) |
+| **Control links** | Bluetooth Classic SPP, Wi-Fi web UI, PS3 gamepad web UI |
+| **Power** | 3× 18650 Li-ion, dual rails, Type-C charge + 5 V/2 A boost |
+| **Frame** | Formex sheet chassis |
+| **Control loop** | 25 ms (40 Hz), non-blocking |
+
+## Hardware
+
+| Component | Qty | Notes |
+|---|---|---|
+| ESP32 DevKit V1 | 1 | Central controller, Bluetooth + Wi-Fi on chip |
+| PCA9685 module | 1 | 16-channel PWM over I2C (SDA GPIO 21, SCL GPIO 22) |
+| MG90S servo | 6 | High-load joints: 4 hips + 2 rear knees |
+| SG90 servo | 3 | Front knees + neck radar axis |
+| HC-SR04 | 1 | TRIG GPIO 18, ECHO GPIO 19 (interrupt) |
+| MPU6050 + SSD1306 OLED | 1 + 1 | Auxiliary I2C bus (GPIO 32/33), optimised firmware |
+| 18650 cells + Type-C 5 V/2 A boost | 3 + 1 | Dual power architecture |
+| 470 µF capacitors | 3 | Bulk filtering on both rails |
+
+> ⚠️ **Power warning:** never power the servos from the ESP32. The leg servos run from their own rail into the PCA9685 `V+` terminal, and the neck servo's +5 V wire is routed separately from the boost module. See [docs/hardware.md](docs/hardware.md) for the full design.
+
+## Wiring
+
+| Leg | Hip (channel) | Knee (channel) | Stand angles (hip / knee) |
+|---|---|---|---|
+| Rear Right | MG90S (0) | MG90S (1) | 55° / 40° |
+| Front Right | MG90S (2) | SG90 (3) | 83° / 38° |
+| Rear Left | MG90S (4) | MG90S (5) | 125° / 155° |
+| Front Left | MG90S (6) | SG90 (7) | 115° / 95° |
+| Neck | SG90 (12) | — | 90° centre, sweeps 35°–145° |
+
+Full channel map, pin table and power design: **[docs/hardware.md](docs/hardware.md)**
+
+## Getting Started
+
+```bash
+git clone https://github.com/vantruongviethan2006-a11y/quadruped-robot.git
+```
+
+1. **Wire the robot** following [docs/hardware.md](docs/hardware.md).
+2. **Install Arduino IDE** with the ESP32 board package (Espressif).
+3. **Install libraries** from the Library Manager: `Adafruit PWM Servo Driver`, and for the optimised firmware also `Adafruit GFX` + `Adafruit SSD1306`. (`Wire.h`, `BluetoothSerial.h` ship with the ESP32 core.)
+4. **Flash a firmware:**
+   - [`firmware/Albert_Integrated/`](firmware/Albert_Integrated/) — stable version: Bluetooth control + autonomous radar following
+   - [`firmware/Albert_Integrated_Optimized/`](firmware/Albert_Integrated_Optimized/) — MuJoCo-tuned gait, Wi-Fi web controller, OLED + IMU
+5. **Power on** — the robot smoothly rises from sit to stand. Pair with **`ALBERT_DOG`** over Bluetooth or open the web controller.
+6. **Debug the gait** with the Arduino Serial Plotter at 115200 baud (hip/knee pulse waveforms are streamed live).
+
+## Control
+
+Single ASCII characters over Bluetooth Serial (USB Serial accepts the same commands):
+
+| Command | Action | | Command | Action |
+|---|---|---|---|---|
+| `0` | Sit | | `L` / `R` | Turn left / right |
+| `1` | Stand / hold | | `A` | Toggle autonomous following |
+| `F` / `B` | Walk forward / backward | | `+` / `-` / `I` | Step amplitude up / down / reset |
+
+Autonomous behaviour by target distance:
+
+| Distance | Behaviour |
+|---|---|
+| Not detected / > 32 cm | Stand, sweep neck radar, hip PWM cut to save power |
+| 16–32 cm | Turn toward target and walk forward |
+| 10–16 cm | Hold safe distance |
+| < 10 cm | Back away |
+
+## How It Works
 
 ```mermaid
 flowchart LR
-    Phone["📱 Android app<br/>(Bluetooth Serial)"] -- "Bluetooth Classic SPP<br/>'ALBERT_DOG'" --> ESP32
+    Phone["📱 Phone / gamepad"] -- "Bluetooth · Wi-Fi" --> ESP32
     subgraph Robot
-        ESP32["ESP32 DevKit V1<br/>FSM + Trot Gait<br/>40 Hz control loop"]
-        HC["HC-SR04 ultrasonic<br/>TRIG GPIO18 · ECHO GPIO19 (interrupt)"]
-        PCA["PCA9685 PWM driver<br/>I2C 0x40 · SDA 21 · SCL 22<br/>50 Hz, 12-bit"]
-        Legs["8 leg servos<br/>channels 0–7<br/>6× MG90S + 2× SG90"]
-        Neck["Neck servo SG90<br/>channel 12<br/>radar sweep 35°–145°"]
-        P1["Power rail 1<br/>2× 18650 + 2× 470 µF<br/>→ PCA9685 V+"]
-        P2["Power rail 2<br/>1× 18650 + Type-C 5V/2A boost<br/>+ 470 µF → ESP32, HC-SR04, neck"]
+        ESP32["ESP32<br/>FSM + Trot Gait · 40 Hz"]
+        HC["HC-SR04<br/>interrupt-timed echo"]
+        PCA["PCA9685<br/>I2C 0x40 · 50 Hz"]
+        Legs["8 leg servos · ch 0–7"]
+        Neck["Neck servo · ch 12"]
     end
     HC -- distance --> ESP32
     ESP32 -- I2C --> PCA
     PCA --> Legs
     PCA --> Neck
-    P1 --> Legs
-    P2 --> ESP32
-    P2 --> Neck
 ```
 
-### Finite State Machine
+- **FSM** — Sit / Stand / Radar Scan / Follow / Manual states; manual commands always pre-empt autonomy instantly.
+- **Trot Gait** — diagonal pairs (FR+RL, FL+RR) oscillate 180° out of phase; hips follow `-cos(phase)`, knees lift on the positive half of `sin(phase)`; left/right mirror signs and differential amplitude handle steering.
+- **Sensing** — echo pulse measured in an ISR, sampled every 60 ms, validity window 3–80 cm, confirmation counter + EMA filter reject phantom readings under servo load.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Stand
-    Stand --> Sit: '0'
-    Sit --> Stand: '1'
-    Stand --> Manual: 'F' 'B' 'L' 'R'
-    Manual --> Stand: '1'
-    Stand --> RadarScan: 'A' (autoFollow)
-    RadarScan --> Follow: target ≤ 32 cm
-    Follow --> RadarScan: target lost
-    Follow --> Manual: manual command
-    RadarScan --> Manual: manual command
-    Manual --> Sit: '0'
-```
+Details: **[docs/control-algorithm.md](docs/control-algorithm.md)**
 
-## 🔩 Hardware
+## MuJoCo Simulation
 
-| Component | Qty | Role |
-|---|---|---|
-| ESP32 DevKit V1 | 1 | Central controller, Bluetooth Classic, FSM + gait math |
-| PCA9685 16-channel PWM module | 1 | 50 Hz servo pulses over I2C (0x40) |
-| MG90S metal-gear servo | 6 | 4 hips + 2 rear knees (high load joints) |
-| SG90 servo | 3 | 2 front knees + neck radar axis |
-| HC-SR04 ultrasonic sensor | 1 | Target distance sensing on the neck |
-| 18650 Li-ion cells | 3 | Dual power rails |
-| Type-C charging + 5 V/2 A boost module | 1 | Regulated logic rail |
-| 470 µF electrolytic capacitors | 3 | Bulk filtering against servo current spikes |
-| Formex frame | 1 set | Lightweight mechanical chassis |
+<div align="center">
+<img src="assets/mujoco_albert_dog_3d.png" alt="MuJoCo model of ALBERT_DOG" width="640">
+</div>
 
-Full wiring and channel allocation: **[docs/hardware.md](docs/hardware.md)**
-
-## 🎮 Bluetooth Command Set
-
-Connect to **`ALBERT_DOG`** from any Bluetooth Serial terminal app and send single ASCII characters:
-
-| Command | Action |
-|---|---|
-| `0` | Sit down |
-| `1` | Stand up / hold position |
-| `F` | Walk forward |
-| `B` | Walk backward |
-| `L` | Turn left |
-| `R` | Turn right |
-| `A` | Toggle autonomous radar target-following |
-| `+` / `-` | Increase / decrease step amplitude |
-| `I` | Reset step amplitude |
-
-### Autonomous behaviour zones
-
-| Distance to target | Behaviour |
-|---|---|
-| > 32 cm or not detected | Stand still, sweep neck radar 35°–145°, hip PWM cut to save power |
-| 16–32 cm | Turn toward target (neck angle) and walk forward |
-| 10–16 cm | Stand still, hold safe distance |
-| < 10 cm | Walk backward |
-
-## 🚀 Getting Started
-
-1. **Wire the robot** following [docs/hardware.md](docs/hardware.md). Pay attention to the dual power rails — the neck servo's +5 V wire must come from the boost module, **not** from the PCA9685.
-2. **Install Arduino IDE** and the ESP32 board package (Espressif).
-3. **Install the library** `Adafruit PWM Servo Driver` from the Library Manager. (`Wire.h` and `BluetoothSerial.h` ship with the ESP32 core.)
-4. **Open the firmware** in [`firmware/Albert_Integrated/`](firmware/Albert_Integrated/) (stable Bluetooth version) or [`firmware/Albert_Integrated_Optimized/`](firmware/Albert_Integrated_Optimized/) (MuJoCo-tuned gait, Wi-Fi web controller, OLED + MPU6050) and upload to the ESP32 DevKit V1 at 115200 baud.
-5. **Power on**: the robot smoothly rises from sit to stand. Pair your phone with **`ALBERT_DOG`** and send commands from the table above.
-6. **Debug the gait** with the Arduino Serial Plotter at 115200 baud — hip (Servo0) and knee (Servo1) pulse values are streamed in real time.
-
-## 🦿 How the Trot Gait Works
-
-- Diagonal pairs **(FR + RL)** and **(FL + RR)** oscillate **180° out of phase**.
-- **Hip joints** follow `-cos(phase)` (front amplitude 18.0°, rear 23.08°); **knee joints** lift only on the positive half of `sin(phase)` (23.08°), so feet lift while swinging forward and stay planted while pushing.
-- Left/right servos are mirror-mounted, so sign coefficients (`sideHipSign`, `sideKneeLiftSign`) normalise rotation direction per side.
-- Turning uses differential amplitude: inner legs scale ×0.3, outer legs ×1.2.
-- `walkBlend ∈ [0, 1]` multiplies all gait offsets before they are added to the calibrated standing angles, giving smooth start/stop transitions.
-
-Algorithm details: **[docs/control-algorithm.md](docs/control-algorithm.md)**
-
-## 🧪 MuJoCo Simulation
-
-![MuJoCo model](assets/mujoco_albert_dog_3d.png)
-
-The robot is modelled in MuJoCo (`simulation/albert_dog.xml`) and its gait is tuned in simulation before deployment:
+The gait is tuned in MuJoCo (`simulation/albert_dog.xml`) before deployment:
 
 | Script | Purpose |
 |---|---|
@@ -141,63 +168,61 @@ The robot is modelled in MuJoCo (`simulation/albert_dog.xml`) and its gait is tu
 | `train_walk_mujoco.py` | Forward-walk optimisation |
 | `train_turn_mujoco.py` | Turning optimisation |
 | `train_sim2real_mujoco.py` | Smoothness / sim-to-real transfer (50 Hz C2-smooth gait) |
-| `sim_auto_follow.py` | Autonomous target-following logic simulation |
+| `sim_auto_follow.py` | Autonomous following logic simulation |
 | `xem_huan_luyen_mujoco.py` | Visualise training results |
 
-![Simulation result](assets/ket_qua_mo_phong_di_va_re_mujoco.png)
+<div align="center">
+<img src="assets/ket_qua_mo_phong_di_va_re_mujoco.png" alt="MuJoCo walk and turn simulation result" width="640">
+</div>
 
-Requires MuJoCo 4.0.1 (download separately from the MuJoCo project) placed next to the scripts, plus Python with NumPy and Pillow.
+Requires MuJoCo 4.0.1 (download separately from the MuJoCo project and place it next to the scripts) plus Python with NumPy and Pillow.
 
-## 📊 Results
-
-Tested on flat flooring with a moving target in the 5–40 cm range, monitored via Serial Plotter:
-
-- ✅ Stable operation with **no brown-outs or resets**, even with all 8 leg servos lifting the body — thanks to the dual power architecture.
-- ✅ Seamless switching between autonomous and manual modes at any time, without rebooting.
-- ✅ Clean distance readings under servo load (interrupt-based sensing + EMA filter), no phantom jumps.
-- ✅ Noticeably lower heat and current draw while waiting, from cutting hip PWM during radar scan.
-
-### Known limitations
-
-- Small Formex feet on glossy tile can slip slightly, reducing walking speed (2 DOF per leg).
-- No IMU yet — best on flat ground; body tilt on steep slopes is not compensated.
-
-## 🗺️ Roadmap
-
-- [ ] IMU (MPU6050/BMI160) + PID body stabilisation and an OLED status display
-- [ ] 12-DOF legs with inverse kinematics for lateral stepping
-- [ ] ESP32-CAM owner recognition
-- [ ] Wi-Fi / MQTT remote control beyond Bluetooth range
-
-## 📁 Repository Structure
+## Repository Layout
 
 ```
 quadruped-robot/
 ├── firmware/
-│   ├── Albert_Integrated/            # Stable firmware: Bluetooth + radar following
-│   └── Albert_Integrated_Optimized/  # MuJoCo-tuned gait, Wi-Fi web UI, OLED, IMU
-├── simulation/          # MuJoCo model (albert_dog.xml) + gait training scripts
+│   ├── Albert_Integrated/            # Stable: Bluetooth + radar following
+│   └── Albert_Integrated_Optimized/  # Tuned gait, Wi-Fi UI, OLED, IMU
+├── simulation/          # MuJoCo model + gait training scripts
 ├── controller/          # PS3 gamepad web controller
-├── assets/              # Robot photos and simulation renders
+├── assets/              # Photos and simulation renders
 ├── docs/
-│   ├── hardware.md          # BOM, wiring, servo channel map, power design
+│   ├── hardware.md          # BOM, wiring, channel map, power design
 │   ├── control-algorithm.md # FSM, Trot Gait, radar following, sensing
-│   ├── Bao-cao-Do-an-co-so-4.docx                  # Full course report (Vietnamese)
+│   ├── Bao-cao-Do-an-co-so-4.docx                  # Full report (Vietnamese)
 │   └── Slide_Bao_Cao_Do_An_Co_So_4_Albert_Dog_v2.pptx
 ├── README.md
 └── LICENSE
 ```
 
+## Results
+
+Tested on flat flooring with a moving target at 5–40 cm:
+
+- ✅ No brown-outs or resets even with all 8 leg servos lifting the body (dual power architecture)
+- ✅ Seamless switching between autonomous and manual modes without rebooting
+- ✅ Clean distance readings under servo load; lower heat/current while scanning
+- ⚠️ Small Formex feet can slip on glossy tile; best on flat ground (no slope compensation yet)
+
+## Roadmap
+
+- [ ] IMU-based PID body stabilisation on slopes
+- [ ] 12-DOF legs with inverse kinematics for lateral stepping
+- [ ] ESP32-CAM owner recognition
+- [ ] Wi-Fi / MQTT control beyond Bluetooth range
+
 ## 🇻🇳 Giới thiệu ngắn
 
-Robot chó 4 chân hai chế độ: **tự hành bám mục tiêu** bằng cảm biến siêu âm HC-SR04 quét Radar trên khớp cổ, và **điều khiển qua Bluetooth** (tên thiết bị `ALBERT_DOG`). Hệ thống dùng ESP32, module PCA9685 điều khiển 9 servo, giải thuật dáng đi chéo Trot Gait, máy trạng thái FSM và kiến trúc nguồn kép chống sụt áp. Đây là sản phẩm Đồ án cơ sở 4, ngành Kỹ thuật Máy tính, trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn (VKU).
+Robot chó 4 chân hai chế độ: **tự hành bám mục tiêu** bằng cảm biến siêu âm HC-SR04 quét Radar trên khớp cổ, và **điều khiển qua Bluetooth / Wi-Fi / tay cầm PS3**. Hệ thống dùng ESP32, module PCA9685 điều khiển 9 servo, giải thuật dáng đi chéo Trot Gait, máy trạng thái FSM, kiến trúc nguồn kép chống sụt áp và mô phỏng MuJoCo để tối ưu dáng đi trước khi nạp xuống robot thật. Sản phẩm Đồ án cơ sở 4, ngành Kỹ thuật Máy tính, trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn (VKU).
 
-## 📚 References
+## References
 
 - Espressif — *ESP32 Series Datasheet & Technical Reference Manual*
 - NXP — *PCA9685 16-channel PWM controller datasheet*; Adafruit PWM Servo Driver library
+- MuJoCo physics engine documentation
 - HC-SR04, MG90S and SG90 technical documentation
 
-## 📄 License
+## License
 
 Released under the [MIT License](LICENSE).
