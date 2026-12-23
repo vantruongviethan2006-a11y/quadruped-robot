@@ -1,5 +1,5 @@
 """
-Giao dien MuJoCo 4.0.1 3D truc tiep (OpenGL + GLFW + mujoco.dll) cho ALBERT_DOG:
+Giao dien MuJoCo 4.0.1 3D truc tiep (OpenGL + GLFW + mujoco.dll) cho QUADRUPED ROBOT:
   [1] Che do BAN CU 40 Hz | [2] Che do HYBRID 50 Hz C2-Smooth (mac dinh)
       - 'F' (Tien)      : 4-nhip C2-Smooth Crawl (3 chan luon cham dat, rat muot)
       - 'B' (Lui)       : 2-nhip cheo C2-Smooth Trot (bam san, on dinh)
@@ -106,7 +106,7 @@ class LiveViewer:
         if not glfw.init():
             raise RuntimeError("Khong khoi tao duoc GLFW!")
         glfw.window_hint(glfw.SAMPLES, 4)
-        self.win = glfw.create_window(1280, 760, "MuJoCo 4.0.1 LIVE - ALBERT_DOG (HYBRID 50 Hz)", None, None)
+        self.win = glfw.create_window(1280, 760, "MuJoCo 4.0.1 LIVE - QUADRUPED ROBOT (HYBRID 50 Hz)", None, None)
         glfw.make_context_current(self.win)
         glfw.swap_interval(1)
 
@@ -320,7 +320,7 @@ class LiveViewer:
             cl = self.sim.get_foot_clears_mm()
             sub = "4-NHIP CRAWL" if (self.mode == "F" or (self.mode == "1" and self.last_motion == "F")) else "2-NHIP TROT"
             tag = f"HYBRID 50Hz ({sub})" if self.use_new else "BAN CU 40Hz"
-            left = "ALBERT_DOG - MUJOCO 4.0.1\nChe do\nToc do di / Xoay\nNhac 4 chan [RR,FR,RL,FL]\nRoll / Pitch / Cao Z"
+            left = "QUADRUPED ROBOT - MUJOCO 4.0.1\nChe do\nToc do di / Xoay\nNhac 4 chan [RR,FR,RL,FL]\nRoll / Pitch / Cao Z"
             right = f"{tag}\nMODE '{self.mode}'\n{spd:.1f} cm/s  |  {self.cum_yaw:+.1f} deg ({ydps:.1f} deg/s)\n{cl[0]:.1f} / {cl[1]:.1f} / {cl[2]:.1f} / {cl[3]:.1f} mm\n{r:+.1f} / {p:+.1f} deg  |  {rz*100:.1f} cm"
             hlp = "[1] CU 40Hz | [2] HYBRID 50Hz | [F] Tien(4N) [B] Lui(Trot) [L/R] Re(Trot) [S] Dung | [C] Contact | [Backspace] Reset"
             mj.mjr_overlay(mjFONT_SHADOW, mjGRID_TOPLEFT, vp, left.encode(), right.encode(), self.con)

@@ -2,7 +2,7 @@
 Huan luyen & Mo phong Chuyen sau Re Trai/Phai ('L'/'R') + Lenh 'A' (HC-SR04 + Co GPIO 25)
 chay TRUC TIEP tren dong co vat ly 3D MuJoCo 4.0.1 (mujoco-4.0.1-windows-x86_64/bin/mujoco.dll).
 
-Bao toan 100% buoc di Tien ('F') va Lui ('B') hien tai cua Albert_Integrated_Optimized.ino.
+Bao toan 100% buoc di Tien ('F') va Lui ('B') hien tai cua quadruped_robot_optimized.ino.
 Chi toi uu hoa dong hoc Xoay tai cho (Zero-Radius Pivot Turn) & Quet co rong 15°..165°.
 """
 
@@ -15,7 +15,7 @@ import numpy as np
 
 WORKSPACE = os.path.dirname(os.path.abspath(__file__))
 MJ_DLL = os.path.join(WORKSPACE, r"mujoco-4.0.1-windows-x86_64\bin\mujoco.dll")
-XML_PATH = os.path.join(WORKSPACE, "albert_dog.xml")
+XML_PATH = os.path.join(WORKSPACE, "quadruped_robot.xml")
 OUT_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "mujoco_turn_results.json")
 
 # MuJoCo 4.0.1 mjtState flags (from include/mujoco/mjtype.h)
@@ -28,7 +28,7 @@ mjOBJ_BODY = 1
 
 
 class MuJoCo4Engine:
-    def __init__(self, dll_path=MJ_DLL, xml_path="albert_dog.xml"):
+    def __init__(self, dll_path=MJ_DLL, xml_path="quadruped_robot.xml"):
         os.chdir(WORKSPACE)
         self.mj = ctypes.CDLL(dll_path)
         mj = self.mj
@@ -146,7 +146,7 @@ class MuJoCo4Engine:
         self.mj.mj_deleteModel(self.m)
 
 
-# Fixed F/B gait parameters (100% preserved from Albert_Integrated_Optimized.ino)
+# Fixed F/B gait parameters (100% preserved from quadruped_robot_optimized.ino)
 BASE_AMP_HIP_FRONT = 21.00
 BASE_AMP_HIP_REAR = 18.02
 BASE_AMP_KNEE = 29.08

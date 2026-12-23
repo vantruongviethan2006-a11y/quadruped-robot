@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 WORKSPACE = os.path.dirname(os.path.abspath(__file__))
 MJ_DLL = os.path.join(WORKSPACE, r"mujoco-4.0.1-windows-x86_64\bin\mujoco.dll")
-XML_PATH = os.path.join(WORKSPACE, "albert_dog.xml")
+XML_PATH = os.path.join(WORKSPACE, "quadruped_robot.xml")
 SCRATCH_DIR = os.path.join(WORKSPACE, "results")
 OUT_JSON = os.path.join(SCRATCH_DIR, "mujoco_walk_results.json")
 OUT_PNG = os.path.join(WORKSPACE, "ket_qua_huan_luyen_buoc_di_mujoco.png")
@@ -450,7 +450,7 @@ def generate_comparison_chart_pil(old_res, new_res, history, old_p, new_p):
     f_val = load_font(12, bold=True)
 
     # Header
-    dr.text((32, 18), "HUAN LUYEN BUOC DI CHONG LET SAN ('F' & 'B') TREN MUJOCO 4.0.1 - ALBERT_DOG", fill=(248, 250, 252), font=f_title)
+    dr.text((32, 18), "HUAN LUYEN BUOC DI CHONG LET SAN ('F' & 'B') TREN MUJOCO 4.0.1 - QUADRUPED ROBOT", fill=(248, 250, 252), font=f_title)
     dr.text((32, 50), "Do truc tiep khoang cach ban chan - mat san (mj_geomDistance) tren san gach men (mu=0.55) & san nham (mu=0.90) | Gioi han toc do servo MG90S/SG90", fill=(148, 163, 184), font=f_lbl)
 
     def panel_box(x0, y0, x1, y1, title):
@@ -609,8 +609,8 @@ def generate_comparison_chart_pil(old_res, new_res, history, old_p, new_p):
 def main():
     t0 = time.time()
     os.makedirs(SCRATCH_DIR, exist_ok=True)
-    xml_tile = make_surface_xml(XML_PATH, os.path.join(SCRATCH_DIR, "albert_dog_tile.xml"), 0.55)
-    xml_mat = make_surface_xml(XML_PATH, os.path.join(SCRATCH_DIR, "albert_dog_mat.xml"), 0.90)
+    xml_tile = make_surface_xml(XML_PATH, os.path.join(SCRATCH_DIR, "quadruped_robot_tile.xml"), 0.55)
+    xml_mat = make_surface_xml(XML_PATH, os.path.join(SCRATCH_DIR, "quadruped_robot_mat.xml"), 0.90)
 
     sim_tile = MuJoCo4WalkEngine(xml_tile)
     sim_mat = MuJoCo4WalkEngine(xml_mat)

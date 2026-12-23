@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🐕 ALBERT_DOG — Quadruped Robot
+# 🐕 Quadruped Robot
 
 **An ESP32-based quadruped robot dog with autonomous ultrasonic target-following, Bluetooth / Wi-Fi control, and MuJoCo sim-to-real gait tuning.**
 
@@ -10,10 +10,19 @@
 ![Servos](https://img.shields.io/badge/servos-9%20(6%C3%97MG90S%20%2B%203%C3%97SG90)-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-<img src="assets/robot-model.jpg" alt="ALBERT_DOG quadruped robot" width="720">
+<img src="assets/robot-1.jpg" alt="Quadruped Robot" width="720">
+
+
+<div align="center">
+<img src="assets/robot-2.jpg" alt="Quadruped Robot electronics" width="350">
+<img src="assets/robot-3.jpg" alt="Quadruped Robot top view" width="350">
+<img src="assets/robot-4.jpg" alt="Quadruped Robot wiring" width="350">
+<img src="assets/robot-5.jpg" alt="Quadruped Robot battery and driver" width="350">
+<img src="assets/robot-6.jpg" alt="Quadruped Robot overview" width="350">
+</div>
 
 *Course project Đồ án cơ sở 4 — Computer Engineering, Vietnam–Korea University of Information and Communication Technology (VKU), University of Danang.*
-*Author: **Đào Văn Trường** · Advisor: **Dr. Vương Công Đạt***
+*Author: **Đào Văn Trường***
 
 </div>
 
@@ -38,7 +47,7 @@
 
 ## Overview
 
-ALBERT_DOG is a four-legged robot built from scratch around an **ESP32** and a **PCA9685** 16-channel PWM driver. Nine servos drive the legs (2 DOF per leg) and a radar-style neck that sweeps an **HC-SR04** ultrasonic sensor to find and follow a target autonomously. The same robot can be driven manually over **Bluetooth Classic** (`ALBERT_DOG`), through a **Wi-Fi web controller**, or with a **PS3 gamepad** web UI.
+This quadruped robot is a four-legged robot built from scratch around an **ESP32** and a **PCA9685** 16-channel PWM driver. Nine servos drive the legs (2 DOF per leg) and a radar-style neck that sweeps an **HC-SR04** ultrasonic sensor to find and follow a target autonomously. The same robot can be driven manually over **Bluetooth Classic**, through a **Wi-Fi web controller**, or with a **PS3 gamepad** web UI.
 
 Locomotion is a diagonal **Trot Gait** coordinated by a **finite state machine**, and the gait parameters are tuned in a **MuJoCo** physics simulation before being transferred to the real hardware (sim-to-real). A **dual power architecture** keeps the logic rail stable when all eight leg servos lift the body at once — the classic brown-out failure of small quadrupeds.
 
@@ -106,9 +115,9 @@ git clone https://github.com/vantruongviethan2006-a11y/quadruped-robot.git
 2. **Install Arduino IDE** with the ESP32 board package (Espressif).
 3. **Install libraries** from the Library Manager: `Adafruit PWM Servo Driver`, and for the optimised firmware also `Adafruit GFX` + `Adafruit SSD1306`. (`Wire.h`, `BluetoothSerial.h` ship with the ESP32 core.)
 4. **Flash a firmware:**
-   - [`firmware/Albert_Integrated/`](firmware/Albert_Integrated/) — stable version: Bluetooth control + autonomous radar following
-   - [`firmware/Albert_Integrated_Optimized/`](firmware/Albert_Integrated_Optimized/) — MuJoCo-tuned gait, Wi-Fi web controller, OLED + IMU
-5. **Power on** — the robot smoothly rises from sit to stand. Pair with **`ALBERT_DOG`** over Bluetooth or open the web controller.
+   - [`firmware/stable/`](firmware/stable/) — stable version: Bluetooth control + autonomous radar following
+   - [`firmware/optimized/`](firmware/optimized/) — MuJoCo-tuned gait, Wi-Fi web controller, OLED + IMU
+5. **Power on** — the robot smoothly rises from sit to stand. Pair with the robot over Bluetooth or open the web controller.
 6. **Debug the gait** with the Arduino Serial Plotter at 115200 baud (hip/knee pulse waveforms are streamed live).
 
 ## Control
@@ -157,10 +166,10 @@ Details: **[docs/control-algorithm.md](docs/control-algorithm.md)**
 ## MuJoCo Simulation
 
 <div align="center">
-<img src="assets/mujoco_albert_dog_3d.png" alt="MuJoCo model of ALBERT_DOG" width="640">
+<img src="assets/mujoco-model-3d.png" alt="MuJoCo model of the Quadruped Robot" width="640">
 </div>
 
-The gait is tuned in MuJoCo (`simulation/albert_dog.xml`) before deployment:
+The gait is tuned in MuJoCo (`simulation/quadruped_robot.xml`) before deployment:
 
 | Script | Purpose |
 |---|---|
@@ -182,16 +191,14 @@ Requires MuJoCo 4.0.1 (download separately from the MuJoCo project and place it 
 ```
 quadruped-robot/
 ├── firmware/
-│   ├── Albert_Integrated/            # Stable: Bluetooth + radar following
-│   └── Albert_Integrated_Optimized/  # Tuned gait, Wi-Fi UI, OLED, IMU
+│   ├── stable/            # Stable: Bluetooth + radar following
+│   └── optimized/  # Tuned gait, Wi-Fi UI, OLED, IMU
 ├── simulation/          # MuJoCo model + gait training scripts
 ├── controller/          # PS3 gamepad web controller
 ├── assets/              # Photos and simulation renders
 ├── docs/
 │   ├── hardware.md          # BOM, wiring, channel map, power design
-│   ├── control-algorithm.md # FSM, Trot Gait, radar following, sensing
-│   ├── Bao-cao-Do-an-co-so-4.docx                  # Full report (Vietnamese)
-│   └── Slide_Bao_Cao_Do_An_Co_So_4_Albert_Dog_v2.pptx
+│   └── control-algorithm.md # FSM, Trot Gait, radar following, sensing
 ├── README.md
 └── LICENSE
 ```

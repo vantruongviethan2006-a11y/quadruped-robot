@@ -48,7 +48,7 @@ Implemented in `updateSingleLeg()`:
 
 ## Bluetooth Protocol
 
-Bluetooth Classic SPP, device name **`ALBERT_DOG`**, 115200 baud. Commands are single ASCII characters, read event-driven from `SerialBT` (USB Serial accepts the same commands for bench testing):
+Bluetooth Classic SPP, 115200 baud. Commands are single ASCII characters, read event-driven from `SerialBT` (USB Serial accepts the same commands for bench testing):
 
 `0` sit · `1` stand · `F` forward · `B` backward · `L` left · `R` right · `A` autonomous toggle · `+`/`-` step amplitude · `I` reset amplitude
 
